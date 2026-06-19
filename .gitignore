@@ -1,0 +1,30 @@
+# Python Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# SQLite Database local files
+*.db
+*.sqlite3
+
+# Uploads & Reports storage folders (exclude files, keep directory structure)
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/reports/*
+!backend/reports/.gitkeep
+
+# Node packages and builds
+frontend/node_modules/
+frontend/dist/
+frontend/.eslintcache
+
+# System files
+.DS_Store
+Thumbs.db

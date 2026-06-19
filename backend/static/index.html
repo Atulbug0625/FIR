@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FIR Processor & BNS Legal Validation Dashboard</title>
+  <meta name="description" content="Automated digitizer dashboard for police officers to extract case details from FIR documents and validate criminal sections under the BNS 2023 code.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+  
+  <!-- Font and Lucide Icons CDN -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      font-family: 'Outfit', sans-serif;
+      line-height: 1.5;
+      font-weight: 400;
+
+      --bg-gradient: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 50%, #020617 100%);
+      --bg-surface: rgba(30, 41, 59, 0.45);
+      --bg-surface-hover: rgba(30, 41, 59, 0.6);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-color-hover: rgba(255, 255, 255, 0.18);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --color-primary: #6366f1;
+      --color-primary-hover: #4f46e5;
+      --color-primary-glow: rgba(99, 102, 241, 0.3);
+      
+      --color-success: #10b981;
+      --color-success-bg: rgba(16, 185, 129, 0.1);
+      --color-success-border: rgba(16, 185, 129, 0.2);
+      --color-success-text: #34d399;
+
+      --color-warning: #f59e0b;
+      --color-warning-bg: rgba(245, 158, 11, 0.1);
+      --color-warning-border: rgba(245, 158, 11, 0.22);
+      --color-warning-text: #fbbf24;
+
+      --color-critical: #f43f5e;
+      --color-critical-bg: rgba(244, 63, 94, 0.1);
+      --color-critical-border: rgba(244, 63, 94, 0.22);
+      --color-critical-text: #fb7185;
+
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-width: 320px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+      animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card:hover {
+      border-color: var(--border-color-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-primary {
+      background: var(--color-primary);
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 14px 0 var(--color-primary-glow);
+      text-decoration: none;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.45);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--border-color-hover);
+    }
+
+    .input-text {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      padding: 0.75rem 1rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .input-text:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px var(--color-primary-glow);
+    }
+
+    /* Custom classes for grid layouts */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.75rem;
+    }
+
+    .left-column {
+      grid-column: span 4;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .right-column {
+      grid-column: span 8;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* Alert styles */
+    .alert-banner {
+      padding: 1rem;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid;
+    }
+
+    .alert-danger {
+      background: var(--color-critical-bg);
+      border-color: var(--color-critical-border);
+      color: var(--color-critical-text);
+    }
+
+    .alert-success {
+      background: var(--color-success-bg);
+      border-color: var(--color-success-border);
+      color: var(--color-success-text);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .animate-spin {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- HEADER -->
+    <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem;">
+      <div>
+        <h1 style="font-size: 2.2rem; font-weight: 800; letter-spacing: -0.05em; margin-bottom: 0.25rem;">
+          FIR Analyzer & BNS Legal Validator
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1rem;">
+          Automated PDF extraction pipeline with Tesseract OCR, spaCy NER, and BNS Section Verification
+        </p>
+      </div>
+
+      <!-- Case Reference Input -->
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <div style="display: flex; flex-direction: column;">
+          <label style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; font-weight: 600;">CASE REFERENCE ID</label>
+          <input type="text" id="caseIdInput" value="CASE-2026-001" class="input-text" style="width: 180px; letter-spacing: 0.05em; font-weight: 600; text-transform: uppercase;">
+        </div>
+        <button id="btnReload" class="btn-secondary" style="margin-top: 1.25rem; padding: 0.75rem;" title="Load Case Data">
+          <i data-lucide="refresh-cw" id="reloadIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- NOTIFICATION ALERTS -->
+    <div id="errorAlert" class="alert-banner alert-danger hidden">
+      <i data-lucide="x-octagon"></i>
+      <div>
+        <strong style="display: block; font-size: 0.95rem;">System Alert</strong>
+        <span id="errorMsg" style="font-size: 0.85rem;"></span>
+      </div>
+    </div>
+
+    <div id="successAlert" class="alert-banner alert-success hidden">
+      <i data-lucide="shield-check"></i>
+      <div>
+        <strong style="display: block; font-size: 0.95rem;">Pipeline Active</strong>
+        <span id="successMsg" style="font-size: 0.85rem;"></span>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="dashboard-grid">
+      
+      <!-- LEFT COLUMN -->
+      <div class="left-column">
+        
+        <!-- UPLOAD FILE -->
+        <div class="card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);">
+          <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="upload-cloud" style="color: #818cf8;"></i> Upload FIR PDF
+          </h2>
+          
+          <div id="dropzone" style="border: 2px dashed rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 1.5rem 1rem; text-align: center; cursor: pointer; background: rgba(15, 23, 42, 0.4); position: relative; transition: border-color 0.2s;">
+            <input type="file" id="fileInput" accept="application/pdf" style="opacity: 0; position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: pointer;">
+            <i data-lucide="upload-cloud" style="margin: 0 auto 0.75rem; width: 2.5rem; height: 2.5rem; color: var(--text-secondary);"></i>
+            <p id="fileNameDisplay" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;">
+              Drag & drop FIR PDF here or click to browse
+            </p>
+            <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem;">
+              Supports digital PDFs and scanned copies
+            </p>
+          </div>
+
+          <button id="btnUpload" class="btn-primary" style="width: 100%; margin-top: 1rem;" disabled>
+            Analyze FIR <i data-lucide="arrow-right" style="width: 1rem; height: 1rem;"></i>
+          </button>
+
+          <div id="ocrStats" class="hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color); font-size: 0.8rem; color: var(--text-muted);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+              <span>OCR Engine:</span>
+              <strong id="ocrMethodVal" style="color: var(--color-primary);"></strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Characters Extracted:</span>
+              <strong id="ocrCharsVal" style="color: var(--text-primary);">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- INCIDENT OCCURRENCE CARD -->
+        <div id="incidentCard" class="card hidden">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="calendar" style="color: #6366f1; width: 1.25rem; height: 1.25rem;"></i> Occurrence of Offense
+          </h3>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <i data-lucide="calendar" style="width: 1rem; height: 1rem; color: #94a3b8; margin-top: 0.15rem;"></i>
+              <div>
+                <label style="font-size: 0.7rem; color: var(--text-muted); display: block; font-weight: 600;">DATE OF INCIDENT</label>
+                <span id="incDateDisplay" style="font-size: 0.9rem; color: var(--text-primary); font-weight: 500;"></span>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <i data-lucide="file-text" style="width: 1rem; height: 1rem; color: #94a3b8; margin-top: 0.15rem;"></i>
+              <div>
+                <label style="font-size: 0.7rem; color: var(--text-muted); display: block; font-weight: 600;">TIME OF INCIDENT</label>
+                <span id="incTimeDisplay" style="font-size: 0.9rem; color: var(--text-primary); font-weight: 500;"></span>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+              <i data-lucide="map-pin" style="width: 1rem; height: 1rem; color: #94a3b8; margin-top: 0.15rem;"></i>
+              <div>
+                <label style="font-size: 0.7rem; color: var(--text-muted); display: block; font-weight: 600;">PLACE OF OCCURRENCE</label>
+                <span id="incPlaceDisplay" style="font-size: 0.9rem; color: var(--text-primary); font-weight: 500;"></span>
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.25rem; display: flex; justify-content: space-between; font-size: 0.8rem;">
+              <div>
+                <span style="color: var(--text-muted);">P.S.:</span> 
+                <strong id="psDisplay" style="color: var(--text-primary);"></strong>
+              </div>
+              <div>
+                <span style="color: var(--text-muted);">District:</span> 
+                <strong id="districtDisplay" style="color: var(--text-primary);"></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="right-column">
+        
+        <!-- INITIAL EMPTY STATE -->
+        <div id="emptyState" class="card" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 4rem 2rem; border-style: dashed; border-width: 2px; border-color: var(--border-color);">
+          <i data-lucide="file-text" style="width: 4rem; height: 4rem; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+          <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">
+            No Active Case Analyzed
+          </h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; max-width: 400px; margin-bottom: 1.5rem;">
+            To view BNS validation results and complainant profiles, enter a Case Reference ID and upload a scanned or digital FIR PDF file.
+          </p>
+          <button id="btnLoadDemo" class="btn-secondary" style="font-size: 0.85rem;">
+            Load Demo Case ID
+          </button>
+        </div>
+
+        <!-- MAIN DATA BOARD CONTAINER (hidden initially) -->
+        <div id="mainDashboard" class="hidden" style="display: flex; flex-direction: column; gap: 1.75rem;">
+          
+          <!-- DUAL PROFILES CARD -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <!-- Complainant -->
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                  <i data-lucide="user" style="color: #34d399; width: 1.25rem; height: 1.25rem;"></i> Complainant Details
+                </h3>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9rem;">
+                <div>
+                  <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">NAME</span>
+                  <strong id="compName" style="color: var(--text-primary); font-size: 1rem;"></strong>
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">RELATION</span>
+                  <span id="compRelation"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 0.2rem;">
+                  <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">AGE</span>
+                    <span id="compAge"></span>
+                  </div>
+                  <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">CONTACT PHONE</span>
+                    <span style="display: flex; align-items: center; gap: 0.25rem;">
+                      <i data-lucide="phone" style="width: 0.9rem; height: 0.9rem; color: #34d399;"></i> 
+                      <span id="compPhone"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Accused -->
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                  <i data-lucide="user" style="color: #fb7185; width: 1.25rem; height: 1.25rem;"></i> Accused Details
+                </h3>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9rem;">
+                <div>
+                  <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">NAME</span>
+                  <strong id="accusedName" style="color: var(--text-primary); font-size: 1rem;"></strong>
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">RELATION</span>
+                  <span id="accusedRelation"></span>
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); display: block; font-size: 0.75rem; font-weight: 600;">RESIDENTIAL ADDRESS</span>
+                  <span id="accusedAddress" style="font-size: 0.85rem; display: block; line-height: 1.3;"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEGAL STATUTES CARD -->
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+              <div>
+                <h3 style="font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                  <i data-lucide="layers" style="color: #6366f1;"></i> BNS Statutes & Legal References
+                </h3>
+                <p style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.1rem;">
+                  Act: <span id="actLabel" style="color: var(--text-primary); font-weight: 600;"></span>
+                </p>
+              </div>
+              
+              <button id="btnDownloadPDF" class="btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.85rem;">
+                <i data-lucide="download" style="width: 1rem; height: 1rem;"></i> Download PDF Report
+              </button>
+            </div>
+
+            <!-- Parameters tags -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; background: rgba(15, 23, 42, 0.4); padding: 0.75rem; border-radius: 12px; border: 1px solid var(--border-color);">
+              <div>
+                <label style="font-size: 0.65rem; color: var(--text-muted); font-weight: 600; display: block;">GD ENTRY NO.</label>
+                <strong id="gdEntryVal" style="color: var(--text-primary);"></strong>
+              </div>
+              <div>
+                <label style="font-size: 0.65rem; color: var(--text-muted); font-weight: 600; display: block;">MLC REFERENCE</label>
+                <strong id="mlcEntryVal" style="color: var(--text-primary);"></strong>
+              </div>
+              <div>
+                <label style="font-size: 0.65rem; color: var(--text-muted); font-weight: 600; display: block;">PRIOR COMPLAINT (LC)</label>
+                <strong id="lcEntryVal" style="color: var(--text-primary);"></strong>
+              </div>
+              <div>
+                <label style="font-size: 0.65rem; color: var(--text-muted); font-weight: 600; display: block;">ASSIGNED BEAT NO.</label>
+                <strong id="beatEntryVal" style="color: var(--text-primary);"></strong>
+              </div>
+            </div>
+
+            <!-- IO Assigned Banner -->
+            <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.85rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="padding: 0.35rem; background: var(--color-primary); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
+                  <i data-lucide="user" style="width: 1rem; height: 1rem; color: #fff;"></i>
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); font-size: 0.7rem; display: block; font-weight: 600;">INVESTIGATING OFFICER (I.O.)</span>
+                  <strong id="ioDisplayVal" style="color: #ffffff;"></strong>
+                </div>
+              </div>
+              <div>
+                <span style="color: var(--text-muted); font-size: 0.7rem; display: block; font-weight: 600; text-align: right;">BADGE NUMBER</span>
+                <strong id="ioBadgeVal" style="color: var(--text-primary);"></strong>
+              </div>
+            </div>
+
+            <!-- Validation List -->
+            <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-primary);">BNS Validation Verifications</h4>
+            <div id="validationList" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Dynamic insert validation cards -->
+            </div>
+          </div>
+
+          <!-- RAW OCR TEXT COLLAPSE -->
+          <div class="card">
+            <button id="btnToggleOcr" style="background: none; border: none; color: #ffffff; width: 100%; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 1rem; font-weight: 700;">
+              <span style="display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="file-text" style="color: #6366f1;"></i> View OCR Raw Text Output
+              </span>
+              <i data-lucide="eye" id="toggleOcrIcon"></i>
+            </button>
+            <div id="ocrTextContainer" class="hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+              <pre id="rawOcrText" style="background: rgba(15, 23, 42, 0.7); padding: 1rem; border-radius: 8px; overflow: auto; max-height: 300px; font-size: 0.8rem; font-family: monospace; color: var(--text-secondary); line-height: 1.5; white-space: pre-wrap;"></pre>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // File elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const btnUpload = document.getElementById('btnUpload');
+    const btnReload = document.getElementById('btnReload');
+    const btnLoadDemo = document.getElementById('btnLoadDemo');
+    const caseIdInput = document.getElementById('caseIdInput');
+    
+    // UI Layout containers
+    const emptyState = document.getElementById('emptyState');
+    const mainDashboard = document.getElementById('mainDashboard');
+    const incidentCard = document.getElementById('incidentCard');
+    
+    // Alerts
+    const errorAlert = document.getElementById('errorAlert');
+    const errorMsg = document.getElementById('errorMsg');
+    const successAlert = document.getElementById('successAlert');
+    const successMsg = document.getElementById('successMsg');
+    
+    // OCR Stats
+    const ocrStats = document.getElementById('ocrStats');
+    const ocrMethodVal = document.getElementById('ocrMethodVal');
+    const ocrCharsVal = document.getElementById('ocrCharsVal');
+
+    // Data displays
+    const incDateDisplay = document.getElementById('incDateDisplay');
+    const incTimeDisplay = document.getElementById('incTimeDisplay');
+    const incPlaceDisplay = document.getElementById('incPlaceDisplay');
+    const psDisplay = document.getElementById('psDisplay');
+    const districtDisplay = document.getElementById('districtDisplay');
+    
+    const compName = document.getElementById('compName');
+    const compRelation = document.getElementById('compRelation');
+    const compAge = document.getElementById('compAge');
+    const compPhone = document.getElementById('compPhone');
+    
+    const accusedName = document.getElementById('accusedName');
+    const accusedRelation = document.getElementById('accusedRelation');
+    const accusedAddress = document.getElementById('accusedAddress');
+    
+    const actLabel = document.getElementById('actLabel');
+    const gdEntryVal = document.getElementById('gdEntryVal');
+    const mlcEntryVal = document.getElementById('mlcEntryVal');
+    const lcEntryVal = document.getElementById('lcEntryVal');
+    const beatEntryVal = document.getElementById('beatEntryVal');
+    const ioDisplayVal = document.getElementById('ioDisplayVal');
+    const ioBadgeVal = document.getElementById('ioBadgeVal');
+    
+    const validationList = document.getElementById('validationList');
+    const rawOcrText = document.getElementById('rawOcrText');
+    
+    // OCR Toggle
+    const btnToggleOcr = document.getElementById('btnToggleOcr');
+    const ocrTextContainer = document.getElementById('ocrTextContainer');
+    const toggleOcrIcon = document.getElementById('toggleOcrIcon');
+    let ocrVisible = false;
+
+    // Report downloads
+    const btnDownloadPDF = document.getElementById('btnDownloadPDF');
+
+    // Selected file state
+    let selectedFile = null;
+
+    // Setup drag & drop styles
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--color-primary)';
+      dropzone.style.background = 'rgba(99, 102, 241, 0.05)';
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.style.borderColor = 'rgba(99, 102, 241, 0.25)';
+      dropzone.style.background = 'rgba(15, 23, 42, 0.4)';
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'rgba(99, 102, 241, 0.25)';
+      dropzone.style.background = 'rgba(15, 23, 42, 0.4)';
+      
+      if (e.dataTransfer.files.length > 0) {
+        setFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        setFile(e.target.files[0]);
+      }
+    });
+
+    function setFile(file) {
+      if (file.type !== 'application/pdf') {
+        showError('Please select a valid PDF file.');
+        return;
+      }
+      selectedFile = file;
+      fileNameDisplay.textContent = file.name;
+      btnUpload.disabled = false;
+      clearAlerts();
+    }
+
+    // Toggle OCR block
+    btnToggleOcr.addEventListener('click', () => {
+      ocrVisible = !ocrVisible;
+      if (ocrVisible) {
+        ocrTextContainer.classList.remove('hidden');
+        toggleOcrIcon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        ocrTextContainer.classList.add('hidden');
+        toggleOcrIcon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    });
+
+    // API calls
+    btnUpload.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      
+      const caseId = caseIdInput.value.trim().toUpperCase();
+      if (!caseId) {
+        showError('Please enter a valid Case Reference ID.');
+        return;
+      }
+
+      setLoading(true);
+      clearAlerts();
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const res = await fetch(`/api/v1/cases/${caseId}/upload/fir`, {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || 'Failed to upload and analyze FIR.');
+        }
+
+        const resData = await res.json();
+        showSuccess('FIR uploaded and analyzed successfully!');
+        
+        // Show OCR stats
+        ocrStats.classList.remove('hidden');
+        ocrMethodVal.textContent = resData.method.toUpperCase();
+        ocrCharsVal.textContent = resData.chars_extracted.toLocaleString();
+
+        // Load details
+        await fetchEntities(caseId);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    btnReload.addEventListener('click', async () => {
+      const caseId = caseIdInput.value.trim().toUpperCase();
+      if (!caseId) {
+        showError('Please enter a valid Case Reference ID.');
+        return;
+      }
+      setLoading(true);
+      clearAlerts();
+      try {
+        await fetchEntities(caseId);
+        showSuccess('Case details loaded.');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    btnLoadDemo.addEventListener('click', () => {
+      caseIdInput.value = 'CASE-2026-001';
+      showSuccess('Demo Case ID set. You can now reload case or upload.');
+    });
+
+    btnDownloadPDF.addEventListener('click', () => {
+      const caseId = caseIdInput.value.trim().toUpperCase();
+      if (!caseId) return;
+      window.open(`/api/v1/cases/${caseId}/report`, '_blank');
+    });
+
+    async function fetchEntities(caseId) {
+      const res = await fetch(`/api/v1/cases/${caseId}/entities`);
+      if (!res.ok) {
+        emptyState.classList.remove('hidden');
+        mainDashboard.classList.add('hidden');
+        incidentCard.classList.add('hidden');
+        throw new Error('Case reference not found. Please upload the FIR first.');
+      }
+      
+      const data = await res.json();
+      renderDashboard(data);
+    }
+
+    function renderDashboard(data) {
+      emptyState.classList.add('hidden');
+      mainDashboard.classList.remove('hidden');
+      incidentCard.classList.remove('hidden');
+
+      // Incident Details
+      incDateDisplay.textContent = data.incident?.date || 'N/A';
+      incTimeDisplay.textContent = (data.incident?.time || 'N/A') + ' Hrs';
+      incPlaceDisplay.textContent = data.incident?.place || 'N/A';
+      psDisplay.textContent = data.ps || 'N/A';
+      districtDisplay.textContent = data.district || 'N/A';
+
+      // Complainant
+      compName.textContent = data.complainant?.name || 'N/A';
+      compRelation.textContent = data.complainant?.relation || 'N/A';
+      compAge.textContent = (data.complainant?.age || 'N/A') + ' Years';
+      compPhone.textContent = data.complainant?.phone || 'N/A';
+
+      // Accused
+      accusedName.textContent = data.accused?.name || 'N/A';
+      accusedRelation.textContent = data.accused?.relation || 'N/A';
+      accusedAddress.textContent = data.accused?.address || 'N/A';
+
+      // Legal metadata
+      actLabel.textContent = data.legal?.act || 'N/A';
+      gdEntryVal.textContent = data.legal?.gd_entry || 'N/A';
+      mlcEntryVal.textContent = data.legal?.mlc_number || 'N/A';
+      lcEntryVal.textContent = data.legal?.prior_lc || 'N/A';
+      beatEntryVal.textContent = data.legal?.beat_number || 'NA';
+      ioDisplayVal.textContent = (data.io?.rank || '') + ' ' + (data.io?.name || 'N/A');
+      ioBadgeVal.textContent = data.io?.badge || 'N/A';
+
+      // Raw OCR
+      rawOcrText.textContent = data.ocr_text || 'No text content available.';
+
+      // Validation List cards
+      validationList.innerHTML = '';
+      const validations = data.legal?.validation || [];
+      
+      if (validations.length === 0) {
+        validationList.innerHTML = `
+          <div style="padding: 1rem; text-align: center; background: rgba(255,255,255,0.02); border: 1px dashed var(--border-color); border-radius: 8px; color: var(--text-muted);">
+            No statutes or sections detected to validate.
+          </div>
+        `;
+      } else {
+        validations.forEach((v) => {
+          let cardBg, borderCol, textCol, iconName;
+          const sev = (v.severity || 'ok').toLowerCase();
+          
+          if (sev === 'critical') {
+            cardBg = 'var(--color-critical-bg)';
+            borderCol = 'var(--color-critical)';
+            textCol = 'var(--color-critical-text)';
+            iconName = 'x-octagon';
+          } else if (sev === 'warning') {
+            cardBg = 'var(--color-warning-bg)';
+            borderCol = 'var(--color-warning)';
+            textCol = 'var(--color-warning-text)';
+            iconName = 'alert-triangle';
+          } else {
+            cardBg = 'var(--color-success-bg)';
+            borderCol = 'var(--color-success)';
+            textCol = 'var(--color-success-text)';
+            iconName = 'shield-check';
+          }
+
+          const card = document.createElement('div');
+          card.style.background = cardBg;
+          card.style.borderLeft = `4px solid ${borderCol}`;
+          card.style.borderColor = `rgba(255, 255, 255, 0.05)`;
+          card.style.borderLeftColor = borderCol;
+          card.style.borderRadius = '0 8px 8px 0';
+          card.style.padding = '1rem';
+          card.style.display = 'flex';
+          card.style.gap = '0.75rem';
+          card.style.alignItems = 'flex-start';
+
+          card.innerHTML = `
+            <div style="color: ${textCol}; margin-top: 0.1rem;">
+              <i data-lucide="${iconName}" style="width: 1.25rem; height: 1.25rem;"></i>
+            </div>
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="font-size: 0.95rem; color: var(--text-primary);">
+                  Section ${v.section}
+                </strong>
+                <span style="font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 20px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: ${textCol}; font-weight: 700; letter-spacing: 0.05em;">
+                  ${sev.toUpperCase()}
+                </span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem; line-height: 1.4;">
+                ${v.message}
+              </p>
+            </div>
+          `;
+          validationList.appendChild(card);
+        });
+      }
+
+      // Re-trigger Lucide icon renders
+      lucide.createIcons();
+    }
+
+    // Helpers
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorAlert.classList.remove('hidden');
+      successAlert.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showSuccess(msg) {
+      successMsg.textContent = msg;
+      successAlert.classList.remove('hidden');
+      errorAlert.classList.add('hidden');
+    }
+
+    function clearAlerts() {
+      errorAlert.classList.add('hidden');
+      successAlert.classList.add('hidden');
+    }
+
+    function setLoading(isLoading) {
+      const reloadIcon = document.getElementById('reloadIcon');
+      if (isLoading) {
+        btnUpload.disabled = true;
+        btnReload.disabled = true;
+        reloadIcon.classList.add('animate-spin');
+      } else {
+        btnUpload.disabled = !selectedFile;
+        btnReload.disabled = false;
+        reloadIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // Init icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
